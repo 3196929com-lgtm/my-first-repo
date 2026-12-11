@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
-"""把 Claude 导出的 conversations.json 转成纯文字 TXT。
-放在 conversations.json 同一个文件夹里运行，生成 聊天记录.txt。
-- 只保留对话正文，不要发言人、时间、标题
+"""把 Claude 导出的聊天记录整理成 GPT-2 微调用的 my_corpus.txt。
+放在 conversations-*.zip（或解压出的 conversations.json）同一个文件夹里运行。
+- 保留双方发言，每条一行，前面标「我：」或「Claude：」，对话之间空一行
+- 去掉代码块、纯网址、报错粘贴、Markdown 符号、时间和标题
 - 常见 emoji 换成 (中文)，其余 emoji 和颜文字直接删除
+- 只在屏幕上显示统计数字，不显示任何聊天内容
 """
-import json, re, os, sys
+import json, re, os, sys, glob, zipfile
 
 EMOJI_CN = {
  "😀":"笑","😃":"笑","😄":"笑","😁":"嘿嘿","😆":"大笑","😅":"尴尬笑","🤣":"笑哭","😂":"笑哭",
@@ -78,30 +80,77 @@ def clean(t):
     t = re.sub(r"[ \t]+\n", "\n", t)
     return t.strip()
 
+HUMAN, BOT = "我：", "Claude："
+URL_RE = re.compile(r"https?://\S+|www\.\S+")
+CODE_BLOCK = re.compile(r"```.*?(```|$)", re.S)
+ERR_LINE = re.compile(r"^\s*(Traceback|File \"|at [\w.$]+\(|\w*(Error|Exception)\b[:\s]|\[?(ERROR|WARN)|\$ |>>> |PS [A-Z]:\\)")
+MD = [(re.compile(r"^\s{0,3}#{1,6}\s*", re.M), ""), (re.compile(r"\*\*|__|`"), ""),
+      (re.compile(r"^\s*[-*+]\s+", re.M), ""), (re.compile(r"^\s*>\s?", re.M), ""),
+      (re.compile(r"!?\[([^\]]*)\]\([^)]*\)"), r"\1"), (re.compile(r"^\s*\|?[-:| ]{3,}\|?\s*$", re.M), "")]
+CJK = re.compile(r"[\u4e00-\u9fff]")
+
 def msg_text(m):
     parts = [c.get("text", "") for c in (m.get("content") or [])
              if isinstance(c, dict) and c.get("type") == "text" and c.get("text")]
     return "\n".join(parts) if parts else (m.get("text") or "")
 
-def main():
+def tidy(t):
+    t = CODE_BLOCK.sub(" ", t)
+    t = "\n".join(l for l in t.splitlines() if not ERR_LINE.match(l))
+    t = URL_RE.sub("", t)
+    for r, rep in MD:
+        t = r.sub(rep, t)
+    t = clean(t)
+    t = re.sub(r"\s*\n\s*", " ", t)          # 一条发言压成一行
+    t = re.sub(r"[ \u3000]{2,}", " ", t).strip()
+    # 去掉后只剩符号、没有文字的就不要了
+    return t if re.search(r"[\u4e00-\u9fffA-Za-z]", t) else ""
+
+def load():
     here = os.path.dirname(os.path.abspath(sys.argv[0]))
-    src = os.path.join(here, "conversations.json")
-    with open(src, encoding="utf-8") as f:
-        convs = json.load(f)
+    convs = []
+    for z in sorted(glob.glob(os.path.join(here, "*.zip"))):
+        with zipfile.ZipFile(z) as zf:
+            for n in zf.namelist():
+                if os.path.basename(n) == "conversations.json":
+                    convs += json.loads(zf.read(n).decode("utf-8"))
+    j = os.path.join(here, "conversations.json")
+    if not convs and os.path.exists(j):
+        with open(j, encoding="utf-8") as f:
+            convs = json.load(f)
+    if not convs:
+        sys.exit("没找到 zip 里的 conversations.json，也没找到 conversations.json")
+    seen, out = set(), []
+    for c in convs:  # 多个 zip 里重复的对话只留一份
+        k = c.get("uuid") or id(c)
+        if k not in seen:
+            seen.add(k); out.append(c)
+    return here, out
+
+def main():
+    here, convs = load()
     convs.sort(key=lambda c: c.get("created_at") or "")
-    blocks, n_msg = [], 0
+    blocks, n_h, n_b, chars = [], 0, 0, 0
     for c in convs:
-        msgs = []
+        lines = []
         for m in c.get("chat_messages") or []:
-            t = clean(msg_text(m))
-            if t:
-                msgs.append(t); n_msg += 1
-        if msgs:
-            blocks.append("\n\n".join(msgs))
-    out = os.path.join(here, "聊天记录.txt")
+            who = m.get("sender")
+            if who not in ("human", "assistant"):
+                continue
+            t = tidy(msg_text(m))
+            if not t:
+                continue
+            lines.append((HUMAN if who == "human" else BOT) + t)
+            chars += len(CJK.findall(t))
+            if who == "human": n_h += 1
+            else: n_b += 1
+        if len(lines) >= 2:  # 至少一问一答才算一段对话
+            blocks.append("\n".join(lines))
+    out = os.path.join(here, "my_corpus.txt")
     with open(out, "w", encoding="utf-8") as f:
-        f.write("\n\n\n".join(blocks) + "\n")
-    print(f"完成：{len(blocks)} 段对话，{n_msg} 条消息 -> {out}")
+        f.write("\n\n".join(blocks) + "\n")
+    print(f"完成：{len(blocks)} 段对话，我的发言 {n_h} 条，Claude 的回复 {n_b} 条，共 {chars} 个汉字")
+    print(f"已保存到 {out}")
 
 if __name__ == "__main__":
     main()
