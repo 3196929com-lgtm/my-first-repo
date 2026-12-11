@@ -50,7 +50,7 @@ def emoji_sub(m):
 KAO_CH = "•·ᴗωω▽´｀`ー∀ﾟ°ºдД益ε з≧≦＞＜><^＾ˊˋ﹏_ゞヾ٩۶و❛◡￣ㅂㅠㅜ◕‿◔ノﾉ╯╰□▔◉ᐛᑕᑐ⊙ˇ∇☆★♡♥♪✧✦⁺˚｡｀・ㅅ･3"
 KAO_PAREN = re.compile(r"[ヽヾ٩\\ʕ╰⁽\(（][^()（）\n]{1,20}?[\)）ʔ⁾╯/ﾉノ۶و][ﾉノ۶و✧♡☆~～⌒*]*")
 HAN = re.compile(r"[一-鿿A-Za-z0-9]{2,}")
-DECOR = re.compile(r"[٩۶ヽヾ✧✦♡♥☆★♪♫⁺˚｡ﾟ゜]+")
+DECOR = re.compile(r"[₊୭୨ৎ⸝⸜ᐟ٩۶ヽヾ✧✦♡♥☆★♪♫⁺˚｡ﾟ゜]+")
 SIMPLE_KAO = re.compile(r"(?<![A-Za-z0-9])(?:\^_?\^|T_T|T\.T|QAQ|QwQ|TAT|orz|OTZ|>_<|>\.<|-_-|=_=|o_O|O_o|0\.0|o\.o|xD|XD|:\)|:\(|:D|:P|;\))(?![A-Za-z0-9])")
 
 def kao_sub(m):
@@ -59,7 +59,8 @@ def kao_sub(m):
     # 括号里是正常文字（中文/英文单词/数字）就保留
     if HAN.search(inner):
         return s
-    if sum(c in KAO_CH for c in s) >= 2:
+    # 括号里有非常规符号（不是普通英文、数字、标点）就当颜文字删掉
+    if sum(c in KAO_CH for c in s) >= 2 or any(ord(c) > 0x7F and not c.isspace() for c in inner):
         return ""
     return s
 
