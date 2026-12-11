@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>线稿去白底</title>
+<meta name="claude:search" content="一个把白底线稿变成透明底PNG的小工具。选择一张图片，拖动滑块调整白色去除程度和线条浓度，在棋盘格预览上查看效果，然后长按保存结果。类似抠图、颜色转透明、去背景工具。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#eee);--panel:light-dark(#fff,#24211e);--acc:#c8371e;--mut:light-dark(#555,#aaa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+main{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:34px;line-height:1.05;margin:4px 0 6px}
+p{margin:0 0 14px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+.pick{display:flex;align-items:center;justify-content:center;min-height:56px;background:var(--acc);color:#fff;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer}
+.pick:focus-within{outline:3px solid var(--ink)}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.ctl{background:var(--panel);border-radius:10px;padding:14px 16px;margin:14px 0;display:grid;gap:12px}
+label.r{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3em;align-items:center;gap:10px;font-size:15px}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row button{flex:1 1 120px;min-height:44px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:8px;font:inherit;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.view{border-radius:10px;overflow:hidden;background:conic-gradient(#ccc 25%,#fff 0 50%,#ccc 0 75%,#fff 0) 0 0/20px 20px;min-height:240px;display:flex;align-items:center;justify-content:center}
+.view.pink{background:#ffc8dc}.view.dark{background:#222}
+.view img{max-width:100%;display:block}
+.empty{color:#666;padding:40px 16px;text-align:center}
+.tip{font-size:14px;margin-top:10px}
+</style>
+<h1>线稿去白底</h1>
+<p>选一张白底线稿，白色会变透明，线条的深浅变成透明度。图片只在你的设备上处理，不会上传。</p>
+<label class="pick">选择图片<input id="f" type="file" accept="image/*"></label>
+<div class="ctl">
+<label class="r">去白程度<input id="w" type="range" min="180" max="255" value="245"><span id="wv">245</span></label>
+<label class="r">线条浓度<input id="k" type="range" min="0" max="120" value="20"><span id="kv">20</span></label>
+<label class="r">线条颜色<input id="c" type="color" value="#000000" style="height:44px;width:100%;border:0;background:none"><span></span></label>
+<div class="row" role="group" aria-label="预览底色"><button data-b="" aria-pressed="true">棋盘格</button><button data-b="pink" aria-pressed="false">粉色</button><button data-b="dark" aria-pressed="false">深色</button></div>
+</div>
+<div class="view" id="v"><div class="empty">还没有图片</div></div>
+<p class="tip" id="t">处理好后，长按预览图选择"保存图片"，或在电脑上右键"图片另存为"，得到的就是透明底PNG。</p>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id),v=$('v');let src=null,url=null,timer;
+function run(){if(!src)return;const W=+$('w').value,K=+$('k').value;$('wv').textContent=W;$('kv').textContent=K;
+const cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height;const x=cv.getContext('2d');x.drawImage(src,0,0);
+const d=x.getImageData(0,0,cv.width,cv.height),p=d.data,h=$('c').value,R=parseInt(h.substr(1,2),16),G=parseInt(h.substr(3,2),16),B=parseInt(h.substr(5,2),16),span=Math.max(1,W-K);
+for(let i=0;i<p.length;i+=4){const L=.299*p[i]+.587*p[i+1]+.114*p[i+2];let a=(W-L)/span;a=a<0?0:a>1?1:a;p[i]=R;p[i+1]=G;p[i+2]=B;p[i+3]=Math.round(a*(p[i+3]/255)*255)}
+x.putImageData(d,0,0);cv.toBlob(b=>{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);v.innerHTML='';const im=new Image();im.src=url;im.alt='透明底线稿';v.appendChild(im)},'image/png')}
+const later=()=>{clearTimeout(timer);timer=setTimeout(run,120)};
+$('f').addEventListener('change',e=>{const fl=e.target.files[0];if(!fl)return;const im=new Image();im.onload=()=>{src=im;run()};im.src=URL.createObjectURL(fl)});
+['w','k','c'].forEach(i=>$(i).addEventListener('input',later));
+document.querySelectorAll('[data-b]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-b]').forEach(o=>o.setAttribute('aria-pressed',o===b));v.className='view'+(b.dataset.b?' '+b.dataset.b:'')}));
+}
+</script></body></html>
