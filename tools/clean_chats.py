@@ -2,7 +2,7 @@
 """把 Claude 导出的 conversations.json 转成纯文字 TXT。
 放在 conversations.json 同一个文件夹里运行，生成 聊天记录.txt。
 - 只保留对话正文，不要发言人、时间、标题
-- 常见 emoji 换成 [中文]，其余 emoji 和颜文字直接删除
+- 常见 emoji 换成 (中文)，其余 emoji 和颜文字直接删除
 """
 import json, re, os, sys
 
@@ -31,6 +31,10 @@ EMOJI_CN = {
 }
 
 # emoji 字符范围（含组合用的变体选择符、零宽连接符、肤色）
+# 指定的替换（优先于上面的表）
+EMOJI_CN.update({"🤣":"笑死","😂":"笑哭","🥴":"嘿嘿","💪":"强壮","😹":"笑死猫猫了","🤪":"略略略……","🫠":"融化"})
+XX_RE = re.compile(r"(?<![A-Za-z0-9])x_+x(?![A-Za-z0-9])", re.I)
+
 EMOJI_RE = re.compile(
  "(?:[\U0001F1E6-\U0001F1FF]{2})|"
  "(?:[\U0001F300-\U0001FAFF☀-➿⬀-⯿⌀-⏿←-⇿〰〽㊗㊙©®™]"
@@ -43,7 +47,7 @@ def emoji_sub(m):
     key = re.sub("[️\U0001F3FB-\U0001F3FF]", "", e)
     for k in (e, key, key.split("‍")[0]):
         if k in EMOJI_CN:
-            return "[" + EMOJI_CN[k] + "]"
+            return "(" + EMOJI_CN[k] + ")"
     return ""  # 不认识的直接删掉
 
 # 颜文字常用的特殊符号
@@ -65,6 +69,7 @@ def kao_sub(m):
     return s
 
 def clean(t):
+    t = XX_RE.sub("(呜呜呜……)", t)
     t = EMOJI_RE.sub(emoji_sub, t)
     t = KAO_PAREN.sub(kao_sub, t)
     t = SIMPLE_KAO.sub("", t)
