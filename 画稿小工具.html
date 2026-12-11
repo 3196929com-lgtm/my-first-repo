@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>画稿小工具</title>
+<meta name="claude:search" content="画稿小工具，包含两个板块：线稿去白底，把白底线稿变成透明底PNG；稿件水印，可以加角落印章、平铺文字、蕾丝花边或格纹水印，拖动位置、擦除、调节颜色透明度。去完白底可以直接送去加水印。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500&family=ZCOOL+XiaoWei&family=Ma+Shan+Zheng&family=Long+Cang&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#eee);--panel:light-dark(#fff,#24211e);--acc:#c8371e;--mut:light-dark(#555,#aaa);--line:light-dark(#d6d2cb,#3a3631)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:34px;line-height:1.05;margin:4px 0 6px}
+p{margin:0 0 14px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+.tabs{display:flex;gap:8px;margin:10px 0 18px}.tabs button{flex:1;min-height:48px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:10px;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.view.chk{background:conic-gradient(#ccc 25%,#fff 0 50%,#ccc 0 75%,#fff 0) 0 0/20px 20px}.view.chk.pink{background:#ffc8dc}.view.chk.dark{background:#222}
+</style>
+<h1>画稿小工具</h1>
+<p>图片只在你的设备上处理，不会上传。</p>
+<div class="tabs" role="tablist"><button role="tab" id="tabA" aria-selected="true" aria-controls="pA">线稿去白底</button><button role="tab" id="tabB" aria-selected="false" aria-controls="pB">稿件水印</button></div>
+<section id="pA" role="tabpanel">
+<div class="grid"><div>
+<label class="pick">选择线稿<input id="af" type="file" accept="image/*"></label>
+<div class="view chk stk" id="av" style="margin-top:12px"><div class="empty">还没有图片</div></div>
+<p class="tip late">长按预览图选"保存图片"（电脑上右键另存为），得到的就是透明底PNG。</p>
+<button class="pick hide late" id="send" style="width:100%;margin-top:12px;border:0;font:inherit;font-size:17px;font-weight:600">送去加水印</button>
+</div><div class="side">
+<div class="ctl"><h2>调整</h2>
+<label class="r">去白程度<input id="aw" type="range" min="180" max="255" value="245"><span id="awv">245</span></label>
+<label class="r">线条浓度<input id="ak" type="range" min="0" max="120" value="20"><span id="akv">20</span></label>
+<label class="r">线条颜色<input id="ac" type="color" value="#000000" style="height:44px;width:100%;border:0;background:none"><span></span></label>
+<h2>预览底色</h2><div class="seg" id="abg"><button data-v="" aria-pressed="true">棋盘格</button><button data-v="pink" aria-pressed="false">粉色</button><button data-v="dark" aria-pressed="false">深色</button></div>
+</div></div></div>
+</section>
+<section id="pB" role="tabpanel" class="hide">
+
+<style>
+.grid{display:grid;gap:16px}@media(min-width:860px){.grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:12px}}
+.pick{display:flex;align-items:center;justify-content:center;min-height:52px;background:var(--acc);color:#fff;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;position:relative}
+.pick:focus-within{outline:3px solid var(--ink)}.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.ctl{background:var(--panel);border-radius:10px;padding:14px 16px;margin-top:12px;display:grid;gap:12px}
+.ctl h2{font-size:15px;margin:0;color:var(--mut);font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{flex:1 1 70px;min-height:44px;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;font:inherit;font-size:15px;cursor:pointer;padding:4px 8px}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+label.r{display:grid;grid-template-columns:5em minmax(0,1fr) 3em;align-items:center;gap:10px;font-size:15px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+input[type=text]{width:100%;min-height:44px;font:inherit;font-size:16px;padding:6px 10px;border:2px solid var(--line);border-radius:8px;background:transparent;color:var(--ink)}
+.sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw button{width:40px;height:40px;border-radius:50%;border:3px solid var(--line);cursor:pointer}
+.sw button[aria-pressed=true]{border-color:var(--ink)}
+.sw input{width:44px;height:44px;border:0;background:none;padding:0}
+.view{border-radius:10px;overflow:hidden;background:var(--panel);min-height:260px;display:flex;align-items:center;justify-content:center;position:relative}
+.view img{max-width:100%;display:block;cursor:crosshair}
+.empty{color:var(--mut);padding:40px 16px;text-align:center}
+.tip{font-size:14px;margin:10px 0 0}
+.hide{display:none!important}
+.view canvas,.view img{max-height:46vh;width:auto!important;max-width:100%}
+.view.st{gap:6px;align-items:stretch;padding:6px}.view.st>canvas,.view.st>img{max-width:calc(100% - 46px);align-self:center;margin:auto}
+.strip{flex:0 0 40px;border-radius:8px;background:var(--bg);touch-action:none;cursor:ns-resize;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mut);font-size:12px;writing-mode:vertical-rl;letter-spacing:2px;user-select:none}
+.strip::before,.strip::after{content:"";width:4px;height:28px;border-radius:2px;background:var(--line)}
+@media(max-width:859px){.view canvas,.view img{max-height:64vh}.view .empty{padding:24px 16px}.ctl{padding:8px 12px;gap:4px;margin-top:8px}.ctl h2{font-size:13px}label.r{font-size:14px;grid-template-columns:4.6em minmax(0,1fr) 2.8em;gap:8px}input[type=range]{height:30px}.seg{gap:6px}.seg button{min-height:36px;font-size:14px}input[type=text]{min-height:38px;padding:4px 10px}.sw button{width:32px;height:32px}.sw input{width:36px;height:36px}#ac{height:32px!important}.grid{gap:8px}.tip{font-size:13px}.grid>div:first-child{display:contents}.grid .stk{position:sticky;top:0;z-index:5;box-shadow:0 6px 12px -8px rgba(0,0,0,.35)}.grid .side{order:1}.grid .late{order:2}}
+</style>
+<p>选一张图，挑一种水印样式。</p>
+<div class="grid">
+<div>
+<label class="pick">选择图片<input id="f" type="file" accept="image/*"></label>
+<div class="ctl" style="margin-top:12px"><div class="seg" id="tool"><button data-v="move" aria-pressed="true" id="moveBtn">拖动</button><button data-v="erase" aria-pressed="false">擦除</button></div>
+<label class="r" id="brRow">笔刷<input id="br" type="range" min="1" max="15" value="4"><span id="brv"></span></label>
+<div class="seg" id="erBtns"><button id="undo">撤销一笔</button><button id="clr">清除擦除</button></div></div>
+<div class="view st stk" id="v" style="margin-top:12px"><canvas id="cv" style="display:block;touch-action:none"></canvas><div class="strip" id="strip" aria-hidden="true">按这里上下滑动</div></div>
+<p class="tip late" id="tip"></p>
+<button class="pick late" id="gen" style="width:100%;margin-top:12px;border:0;font:inherit;font-size:17px;font-weight:600">生成保存用图片</button>
+<div id="outBox" class="hide late"><p class="tip">长按下面这张图，选"保存图片"（电脑上右键另存为）。之后再改，记得重新生成。</p><div class="view"><img id="out" alt="加了水印的图片"></div></div>
+</div>
+<div class="side">
+<div class="ctl"><h2>样式</h2><div class="seg" id="mode">
+<button data-v="corner" aria-pressed="true">角落印章</button><button data-v="tile" aria-pressed="false">平铺文字</button><button data-v="lace" aria-pressed="false">蕾丝花边</button><button data-v="plaid" aria-pressed="false">格纹</button></div>
+<div id="cornerOpts" class="seg">
+<button data-v="text" aria-pressed="false">纯文字</button><button data-v="flour" aria-pressed="true">花饰</button><button data-v="round" aria-pressed="false">圆印</button><button data-v="square" aria-pressed="false">方印</button></div>
+<div id="posOpts" class="seg">
+<button data-v="br" aria-pressed="true">右下</button><button data-v="bl" aria-pressed="false">左下</button><button data-v="tr" aria-pressed="false">右上</button><button data-v="tl" aria-pressed="false">左上</button></div>
+</div>
+<div class="ctl"><h2>文字和字体</h2>
+<input type="text" id="txt" value="稿件勿用" maxlength="12" aria-label="水印文字">
+<input type="text" id="sub" value="DRAFT · NOT FOR USE" maxlength="40" aria-label="小字">
+<div class="seg" id="font">
+<button data-v="Noto Serif SC" aria-pressed="true" style="font-family:'Noto Serif SC'">宋体</button><button data-v="ZCOOL XiaoWei" aria-pressed="false" style="font-family:'ZCOOL XiaoWei'">小薇</button><button data-v="Ma Shan Zheng" aria-pressed="false" style="font-family:'Ma Shan Zheng'">毛笔</button><button data-v="Long Cang" aria-pressed="false" style="font-family:'Long Cang'">手写</button></div>
+</div>
+<div class="ctl"><h2>颜色</h2>
+<div class="sw" id="col"><button data-v="#808080" aria-pressed="true" style="background:#808080" aria-label="灰"></button><button data-v="#222222" aria-pressed="false" style="background:#222" aria-label="黑"></button><button data-v="#ffffff" aria-pressed="false" style="background:#fff" aria-label="白"></button><button data-v="#b06078" aria-pressed="false" style="background:#b06078" aria-label="玫瑰"></button><button data-v="#5b7fa8" aria-pressed="false" style="background:#5b7fa8" aria-label="雾蓝"></button><input type="color" id="cc" value="#808080" aria-label="自定义颜色"></div>
+<label class="r">透明度<input id="op" type="range" min="5" max="100" value="45"><span id="opv"></span></label>
+<label class="r">大小<input id="sz" type="range" min="40" max="250" value="100"><span id="szv"></span></label>
+<label class="r" id="rtRow">旋转<input id="rt" type="range" min="-180" max="180" value="0"><span id="rtv"></span></label>
+<label class="r" id="dnRow">密度<input id="dn" type="range" min="1" max="10" value="3"><span id="dnv"></span></label>
+<label class="r" id="clRow">留空大小<input id="cl" type="range" min="0" max="60" value="22"><span id="clv"></span></label>
+</div>
+</div></div>
+</section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id),v=$('v');
+const st={mode:'corner',stamp:'flour',pos:'br',font:'Noto Serif SC',col:'#808080',clear:{x:.47,y:.35},sp:null,tool:'move',strokes:[]};
+let src=null,url=null,timer;
+function demo(){const c=document.createElement('canvas');c.width=900;c.height=1200;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,900,1200);x.strokeStyle='#999';x.lineWidth=3;x.beginPath();x.ellipse(420,420,150,190,0,0,7);x.moveTo(300,600);x.quadraticCurveTo(200,1000,150,1200);x.moveTo(540,600);x.quadraticCurveTo(650,1000,750,1200);x.stroke();return c}
+function seg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',o===b));st[key]=b.dataset.v;if(id==='posOpts')st.sp=null;if(id==='col')$('cc').value=b.dataset.v;sync();later()})}
+seg('mode','mode');seg('tool','tool');seg('cornerOpts','stamp');seg('posOpts','pos');seg('font','font');seg('col','col');
+$('cc').addEventListener('input',e=>{st.col=e.target.value;$('col').querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',false));later()});
+['txt','sub','op','sz','dn','cl','rt','br'].forEach(i=>$(i).addEventListener('input',later));
+function sync(){const m=st.mode;$('cornerOpts').classList.toggle('hide',m!=='corner');$('posOpts').classList.toggle('hide',m!=='corner');$('dnRow').classList.toggle('hide',m==='corner'||m==='lace');const tp=m==='tile'||m==='plaid';$('clRow').classList.toggle('hide',!tp);$('rtRow').classList.toggle('hide',m!=='corner');
+const er=st.tool==='erase';$('brRow').classList.toggle('hide',!er);$('moveBtn').textContent=m==='corner'?'拖动印章':tp?'拖动留空':'拖动（花边不可拖）';
+$('tip').textContent=er?'在图上涂抹，涂到的地方水印会被擦掉。':m==='corner'?'按住图片拖动，可以移动印章。':tp?'按住图片拖动，可以移动留空的位置，比如挪到脸上。':'花边固定在四周，可以切到"擦除"去掉不想要的部分。'}
+function rgba(a){const h=st.col;return`rgba(${parseInt(h.substr(1,2),16)},${parseInt(h.substr(3,2),16)},${parseInt(h.substr(5,2),16)},${a})`}
+function star(x,cx,cy,r){x.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=i%2?r*.35:r;x.lineTo(cx+Math.sin(a)*rr,cy-Math.cos(a)*rr)}x.closePath();x.fill()}
+function corner(x,W,H,u){const T=$('txt').value||' ',S=$('sub').value,F=st.font,m=40*u,p=st.pos;let w,h;
+const draw=(ox,oy)=>{x.save();x.translate(ox,oy);x.textAlign='center';x.textBaseline='middle';
+if(st.stamp==='text'){x.font=`${44*u}px "${F}"`;x.fillText(T,0,0);if(S){x.font=`${15*u}px "Noto Serif SC"`;x.fillText(S,0,36*u)}}
+else if(st.stamp==='flour'){x.font=`${44*u}px "${F}"`;const tw=x.measureText(T).width;x.fillText(T,0,0);x.lineWidth=1.6*u;
+for(const s of[-1,1]){x.beginPath();x.moveTo(s*(tw/2+16*u),0);x.lineTo(s*(tw/2+70*u),0);x.stroke();star(x,s*(tw/2+80*u),0,9*u);x.beginPath();x.arc(s*(tw/2+94*u),0,2.5*u,0,7);x.fill()}
+if(S){x.font=`${14*u}px "Noto Serif SC"`;x.fillText(S,0,38*u)}x.beginPath();x.moveTo(-tw/2,-34*u);x.lineTo(tw/2,-34*u);x.lineWidth=.8*u;x.stroke()}
+else if(st.stamp==='round'){const R=82*u;x.lineWidth=4*u;x.beginPath();x.arc(0,0,R,0,7);x.stroke();x.lineWidth=1.4*u;x.beginPath();x.arc(0,0,R-10*u,0,7);x.stroke();
+const ch=[...T];const half=Math.ceil(ch.length/2);x.font=`${Math.min(40,150/half)*u}px "${F}"`;x.fillText(ch.slice(0,half).join(''),0,-18*u);x.fillText(ch.slice(half).join(''),0,24*u);star(x,0,-R+24*u,7*u);
+if(S){x.font=`${11*u}px "Noto Serif SC"`;x.fillText(S.slice(0,20),0,R-24*u)}}
+else{const R=74*u;x.lineWidth=5*u;x.strokeRect(-R,-R,2*R,2*R);x.lineWidth=1.4*u;x.strokeRect(-R+11*u,-R+11*u,2*R-22*u,2*R-22*u);
+const ch=[...T];const n=Math.ceil(Math.sqrt(ch.length)),cell=(2*R-34*u)/n;x.font=`${cell*.86}px "${F}"`;
+ch.forEach((c,i)=>{const col=n-1-Math.floor(i/n),row=i%n;x.fillText(c,-R+17*u+cell*(col+.5),-R+17*u+cell*(row+.5))})}
+x.restore()};
+x.font=`${44*u}px "${F}"`;const tw=x.measureText(T).width;
+if(st.stamp==='round'){w=h=170*u}else if(st.stamp==='square'){w=h=154*u}else if(st.stamp==='flour'){w=tw+200*u;h=100*u}else{x.font=`${15*u}px "Noto Serif SC"`;w=Math.max(tw,x.measureText(S).width)+10*u;h=90*u}
+let ox=p[1]==='r'?W-m-w/2:m+w/2,oy=p[0]==='b'?H-m-h/2:m+h/2;if(st.sp){ox=st.sp.x*W;oy=st.sp.y*H}else st.sp0={x:ox/W,y:oy/H};
+x.save();x.translate(ox,oy);x.rotate(+$('rt').value*Math.PI/180);draw(0,0);x.restore()}
+function tile(x,W,H,u){const T=$('txt').value||' ',S=$('sub').value,F=st.font,gap=[0,640,460,340,260,200,160,130,110,95,80][+$('dn').value]*u;
+x.save();x.translate(W/2,H/2);x.rotate(-Math.PI/7);const D=Math.hypot(W,H);x.textAlign='center';x.textBaseline='middle';let r=0;
+for(let y=-D/2;y<D/2;y+=gap*.62,r++){for(let xx=-D/2+(r%2)*gap/2;xx<D/2;xx+=gap){x.font=`${34*u}px "${F}"`;x.fillText(T,xx,y);if(S&&gap>150*u){x.font=`${11*u}px "Noto Serif SC"`;x.fillText(S,xx,y+26*u)}}}
+x.restore()}
+function lace(x,W,H,u){const r=16*u,m=10*u;x.lineWidth=1.5*u;
+const edge=(len,fn)=>{const n=Math.max(4,Math.round(len/(2*r)));const s=len/n;for(let i=0;i<n;i++)fn(i*s+s/2,s/2)};
+const sc=(cx,cy,rr,a0)=>{x.beginPath();x.arc(cx,cy,rr,a0,a0+Math.PI);x.stroke();x.beginPath();x.arc(cx,cy,rr*.3,0,7);x.fill()};
+edge(W,(c,rr)=>{sc(c,m,rr,0);sc(c,H-m,rr,Math.PI)});edge(H,(c,rr)=>{sc(m,c,rr,-Math.PI/2);sc(W-m,c,rr,Math.PI/2)});
+x.setLineDash([2*u,6*u]);x.strokeRect(m+r*1.6,m+r*1.6,W-2*(m+r*1.6),H-2*(m+r*1.6));x.setLineDash([]);
+const T=$('txt').value;x.textAlign='center';x.textBaseline='middle';x.font=`${30*u}px "${st.font}"`;const tw=x.measureText(T).width;const y=H-m-r*1.6-30*u;
+x.fillText(T,W/2,y);star(x,W/2-tw/2-24*u,y,8*u);star(x,W/2+tw/2+24*u,y,8*u)}
+function plaid(x,W,H,u){const g=[0,520,380,280,210,160,125,100,80,65,52][+$('dn').value]*u,D=Math.hypot(W,H);x.save();x.translate(W/2,H/2);x.rotate(Math.PI/4);
+for(let k=-D;k<D;k+=g){x.lineWidth=1.4*u;x.beginPath();x.moveTo(k,-D);x.lineTo(k,D);x.moveTo(-D,k);x.lineTo(D,k);x.stroke();x.lineWidth=.6*u;x.beginPath();x.moveTo(k+5*u,-D);x.lineTo(k+5*u,D);x.moveTo(-D,k+5*u);x.lineTo(D,k+5*u);x.stroke()}
+x.rotate(-Math.PI/4);x.textAlign='center';x.textBaseline='middle';x.font=`${20*u}px "${st.font}"`;const T=$('txt').value;let i=0;
+for(let a=-D;a<D;a+=g*2)for(let b=-D;b<D;b+=g*2){const px=(a-b)*Math.SQRT1_2+g*.7,py=(a+b)*Math.SQRT1_2;x.fillText(T,px,py)}x.restore()}
+const cv=$('cv'),cx=cv.getContext('2d');let base=null,raf=0;
+async function run(){base=src||base||demo();const W=base.width,H=base.height;
+try{await document.fonts.load(`40px "${st.font}"`,$('txt').value);await document.fonts.load('20px "Noto Serif SC"','D')}catch(e){}
+render()}
+function render(){if(!base)return;const W=base.width,H=base.height;
+const u=Math.min(W,H)/1000*(+$('sz').value/100),op=+$('op').value/100;
+[['op','%'],['sz','%'],['dn',''],['cl',''],['rt','°'],['br','']].forEach(([k,s])=>$(k+'v').textContent=$(k).value+s);
+const L=document.createElement('canvas');L.width=W;L.height=H;const x=L.getContext('2d');x.fillStyle=x.strokeStyle=rgba(1);
+({corner,tile,lace,plaid})[st.mode](x,W,H,u);x.globalCompositeOperation='destination-out';
+if((st.mode==='tile'||st.mode==='plaid')&&+$('cl').value>0){const R=Math.min(W,H)*(+$('cl').value/100),ccx=st.clear.x*W,ccy=st.clear.y*H;const gr=x.createRadialGradient(ccx,ccy,R*.6,ccx,ccy,R*1.15);gr.addColorStop(0,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,W,H)}
+x.strokeStyle='#000';x.lineCap=x.lineJoin='round';const M=Math.min(W,H);
+st.strokes.forEach(k=>{x.lineWidth=k.r*M;x.beginPath();k.p.forEach((q,n)=>n?x.lineTo(q.x*W,q.y*H):x.moveTo(q.x*W,q.y*H));if(k.p.length===1)x.lineTo(k.p[0].x*W+.1,k.p[0].y*H);x.stroke()});
+if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}cx.clearRect(0,0,W,H);cx.globalAlpha=1;cx.drawImage(base,0,0);cx.globalAlpha=op;cx.drawImage(L,0,0);cx.globalAlpha=1;
+if(st.tool==='erase'&&hover){cx.strokeStyle='#c8371e';cx.lineWidth=Math.max(2,W/300);cx.beginPath();cx.arc(hover.x*W,hover.y*H,+$('br').value/100*M/2,0,7);cx.stroke()}
+$('outBox').classList.add('hide')}
+function later(){sync();cancelAnimationFrame(raf);raf=requestAnimationFrame(render)}
+let drag=null,hover=null;const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}};
+cv.addEventListener('pointerdown',e=>{const p=pt(e);cv.setPointerCapture(e.pointerId);
+if(st.tool==='erase'){st.strokes.push({r:+$('br').value/100,p:[p]});drag={t:'e'}}
+else if(st.mode==='corner'){drag={t:'s',p,o:{...(st.sp||st.sp0)}}}
+else if(st.mode==='tile'||st.mode==='plaid'){drag={t:'c',p,o:{...st.clear}}}later()});
+cv.addEventListener('pointermove',e=>{const p=pt(e);hover=p;if(drag){if(drag.t==='e')st.strokes.at(-1).p.push(p);
+else{const n={x:drag.o.x+p.x-drag.p.x,y:drag.o.y+p.y-drag.p.y};if(drag.t==='s')st.sp=n;else st.clear=n}}if(drag||st.tool==='erase')later()});
+cv.addEventListener('pointerup',()=>{drag=null});cv.addEventListener('pointerleave',()=>{hover=null;if(st.tool==='erase')later()});
+{const vE=$('v'),sen=document.createElement('div'),sp=$('strip');vE.before(sen);let T=0,off=null,ly=null;
+const setT=t=>{T=t;vE.style.top=t+'px'};
+function nudge(d){if(getComputedStyle(vE).position!=='sticky'){scrollBy(0,d);return}const r=vE.getBoundingClientRect(),s=sen.getBoundingClientRect();
+off=(parseFloat(getComputedStyle(vE.parentElement.closest('.grid')).rowGap)||0)+(parseFloat(getComputedStyle(vE).marginTop)||0);
+if(d>0){const h=Math.max(0,T-(s.top+off)),a=Math.min(d,h,T+r.height);setT(T-a);d-=a;const b=Math.min(d,T+r.height);if(b>0){setT(T-b);scrollBy(0,b);d-=b}}else{const a=Math.min(-d,-T);setT(T+a);d+=a}
+if(Math.abs(d)>.5)scrollBy(0,d)}
+sp.addEventListener('pointerdown',e=>{ly=e.clientY;sp.setPointerCapture(e.pointerId)});
+sp.addEventListener('pointermove',e=>{if(ly===null)return;nudge(ly-e.clientY);ly=e.clientY});
+['pointerup','pointercancel'].forEach(t=>sp.addEventListener(t,()=>ly=null));
+sp.addEventListener('wheel',e=>{e.preventDefault();nudge(e.deltaY)},{passive:false});}
+$('undo').addEventListener('click',()=>{st.strokes.pop();later()});$('clr').addEventListener('click',()=>{st.strokes=[];later()});
+$('gen').addEventListener('click',()=>{hover=null;render();cv.toBlob(b=>{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('out').src=url;$('outBox').classList.remove('hide');$('outBox').scrollIntoView({block:'start'})},'image/png')});
+window.wmLoad=im=>{src=im;base=im;st.strokes=[];st.sp=null;run()};
+$('f').addEventListener('change',e=>{const fl=e.target.files[0];if(!fl)return;const im=new Image();im.onload=()=>{src=im;base=im;st.strokes=[];st.sp=null;run()};im.src=URL.createObjectURL(fl)});
+try{document.fonts.addEventListener('loadingdone',later)}catch(e){}
+sync();run();
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id),v=$('av');let src=null,url=null,timer,last=null;
+function run(){if(!src)return;const W=+$('aw').value,K=+$('ak').value;$('awv').textContent=W;$('akv').textContent=K;
+const cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height;const x=cv.getContext('2d');x.drawImage(src,0,0);
+const d=x.getImageData(0,0,cv.width,cv.height),p=d.data,h=$('ac').value,R=parseInt(h.substr(1,2),16),G=parseInt(h.substr(3,2),16),B=parseInt(h.substr(5,2),16),span=Math.max(1,W-K);
+for(let i=0;i<p.length;i+=4){const L=.299*p[i]+.587*p[i+1]+.114*p[i+2];let a=(W-L)/span;a=a<0?0:a>1?1:a;p[i]=R;p[i+1]=G;p[i+2]=B;p[i+3]=Math.round(a*p[i+3])}
+x.putImageData(d,0,0);last=cv;cv.toBlob(b=>{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);v.innerHTML='';const im=new Image();im.src=url;im.alt='透明底线稿';v.appendChild(im);$('send').classList.remove('hide')},'image/png')}
+const later=()=>{clearTimeout(timer);timer=setTimeout(run,120)};
+$('af').addEventListener('change',e=>{const fl=e.target.files[0];if(!fl)return;const im=new Image();im.onload=()=>{src=im;run()};im.src=URL.createObjectURL(fl)});
+['aw','ak','ac'].forEach(i=>$(i).addEventListener('input',later));
+$('abg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('abg').querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',o===b));v.className='view chk'+(b.dataset.v?' '+b.dataset.v:'')});
+const tab=a=>{$('tabA').setAttribute('aria-selected',a);$('tabB').setAttribute('aria-selected',!a);$('pA').classList.toggle('hide',!a);$('pB').classList.toggle('hide',a)};
+$('tabA').addEventListener('click',()=>tab(true));$('tabB').addEventListener('click',()=>tab(false));
+$('send').addEventListener('click',()=>{if(!last)return;const c=document.createElement('canvas');c.width=last.width;c.height=last.height;c.getContext('2d').drawImage(last,0,0);window.wmLoad(c);tab(false);scrollTo(0,0)});
+}
+</script></body></html>
